@@ -230,7 +230,7 @@ const REDIRECT_URI = 'http://localhost:8080/callback'
 export function login() {
   const state = crypto.randomUUID()
   localStorage.setItem('oauth_state', state)
-  
+
   const authUrl = `${PORTAL_URL}/api/oauth/authorize?` + new URLSearchParams({
     client_id: CLIENT_ID,
     redirect_uri: REDIRECT_URI,
@@ -238,45 +238,45 @@ export function login() {
     scope: 'openid profile email',
     state
   })
-  
+
   window.location.href = authUrl
 }
 
 export async function handleCallback(code, state) {
   const storedState = localStorage.getItem('oauth_state')
   localStorage.removeItem('oauth_state')
-  
+
   if (state !== storedState) {
     throw new Error('CSRF攻击检测')
   }
-  
+
   const tokenResponse = await fetch('/api/backend/oauth/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code })
   })
-  
+
   const { accessToken, userInfo } = await tokenResponse.json()
-  
+
   localStorage.setItem('access_token', accessToken)
   localStorage.setItem('user', JSON.stringify(userInfo))
-  
+
   return userInfo
 }
 
 export async function getUserInfo() {
   const token = localStorage.getItem('access_token')
   if (!token) return null
-  
+
   const response = await fetch('/api/backend/userinfo', {
     headers: { Authorization: `Bearer ${token}` }
   })
-  
+
   if (!response.ok) {
     localStorage.removeItem('access_token')
     return null
   }
-  
+
   return response.json()
 }
 
@@ -297,22 +297,22 @@ import { handleCallback } from '../services/authService'
 
 export default function CallbackPage() {
   const router = useRouter()
-  
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     const state = params.get('state')
-    
+
     if (!code) {
       router.push('/login')
       return
     }
-    
+
     handleCallback(code, state)
       .then(() => router.push('/'))
       .catch(() => router.push('/login'))
   }, [])
-  
+
   return <div>正在登录...</div>
 }
 ```
@@ -342,11 +342,11 @@ async function exchangeCode(code) {
       redirect_uri: REDIRECT_URI
     })
   })
-  
+
   if (!response.ok) {
     throw new Error('获取Token失败')
   }
-  
+
   return response.json()
 }
 
@@ -354,11 +354,11 @@ async function getUserInfo(accessToken) {
   const response = await fetch(`${PORTAL_URL}/api/oauth/userinfo`, {
     headers: { Authorization: `Bearer ${accessToken}` }
   })
-  
+
   if (!response.ok) {
     throw new Error('获取用户信息失败')
   }
-  
+
   return response.json()
 }
 
@@ -368,7 +368,7 @@ async function verifyToken(token) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token })
   })
-  
+
   return response.ok
 }
 
@@ -390,7 +390,7 @@ router.post('/oauth/token', async (req, res) => {
     const { code } = req.body
     const tokenData = await exchangeCode(code)
     const userInfo = await getUserInfo(tokenData.accessToken)
-    
+
     res.json({
       accessToken: tokenData.accessToken,
       refreshToken: tokenData.refreshToken,
@@ -406,7 +406,7 @@ router.get('/userinfo', async (req, res) => {
   if (!authHeader) {
     return res.status(401).json({ error: '未授权' })
   }
-  
+
   const token = authHeader.split(' ')[1]
   try {
     const userInfo = await getUserInfo(token)
@@ -467,22 +467,22 @@ def verify_token(token):
 // OAuthService.java
 @Service
 public class OAuthService {
-    
+
     @Value("${portal.url}")
     private String portalUrl;
-    
+
     @Value("${oauth.client-id}")
     private String clientId;
-    
+
     @Value("${oauth.client-secret}")
     private String clientSecret;
-    
+
     @Value("${oauth.redirect-uri}")
     private String redirectUri;
-    
+
     @Autowired
     private RestTemplate restTemplate;
-    
+
     public TokenResponse exchangeCode(String code) {
         Map<String, String> params = new HashMap<>();
         params.put("client_id", clientId);
@@ -490,19 +490,19 @@ public class OAuthService {
         params.put("code", code);
         params.put("grant_type", "authorization_code");
         params.put("redirect_uri", redirectUri);
-        
+
         return restTemplate.postForObject(
             portalUrl + "/api/oauth/token",
             params,
             TokenResponse.class
         );
     }
-    
+
     public UserInfo getUserInfo(String accessToken) {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", "Bearer " + accessToken);
         HttpEntity<Void> entity = new HttpEntity<>(headers);
-        
+
         return restTemplate.exchange(
             portalUrl + "/api/oauth/userinfo",
             HttpMethod.GET,
@@ -523,11 +523,11 @@ public class OAuthService {
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization']
   const token = authHeader && authHeader.split(' ')[1]
-  
+
   if (!token) {
     return res.status(401).json({ error: '未授权' })
   }
-  
+
   try {
     const userInfo = await getUserInfo(token)
     req.user = userInfo
@@ -554,14 +554,14 @@ def token_required(f):
         auth_header = request.headers.get('Authorization')
         if not auth_header:
             return jsonify({'error': '未授权'}), 401
-        
+
         token = auth_header.split(' ')[1]
         try:
             user_info = get_user_info(token)
             request.user = user_info
         except:
             return jsonify({'error': 'Token无效'}), 401
-        
+
         return f(*args, **kwargs)
     return decorated
 
